@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.6] - 2026-12-07
+
+Export-mirror and call-transcription fix release: the auto-exported Markdown
+now follows renames and speaker-name edits until you ingest it, and two
+recording-session bugs are gone.
+
+### Added
+- **Live mirror for auto-exported Markdown** — renaming a transcript now moves
+  its exported `.md` to the new name in the same folder (disambiguated as
+  `name (2).md`, never overwriting another file), and speaker-name edits
+  (global rename, per-segment override, speaker-names panel) rewrite it. The
+  mirror is one-way, WhisperHeim to Markdown, and ends by itself: once the file
+  is no longer at its export path (ingested, moved or deleted), nothing is
+  recreated. A mirror failure is logged and never blocks the rename or edit.
+
+### Fixed
+- Deleting a session on a Google Drive data path left an empty folder shell
+  behind, because those folders carry the read-only attribute. The attribute is
+  now cleared before deleting, and a cleanup that still fails is logged.
+- A call recording whose loopback capture stopped early was mistaken for clock
+  drift and its loopback timestamps were scaled, which made the recognizer read
+  past the end of the file and crash on every retry. Timestamps are now scaled
+  only when the two durations differ by at most 2%, loopback audio is read at
+  its real file position, and a range past the end returns nothing.
+
+### Changed
+- The loopback transcribe endpoint's default port moved from `7777` to
+  `47777` (server, CLI and the Claude Code plugin shim) so it stops clashing
+  with games and dev tools. External callers that hard-code the old port
+  (hotkeys, OBS, Stream Deck) need updating.
+
 ## [0.1.5] - 2026-09-11
 
 Lost-dictation fix release: quiet or long hotkey dictations no longer silently
@@ -179,6 +210,7 @@ cloud, no subscription, no internet at runtime.
 - Text-to-Speech (Kyutai Pocket TTS) — built during development and then removed
   before release (Task 103).
 
+[0.1.6]: https://github.com/heimeshoff/WhisperHeim/compare/v0.1.5...v0.1.6
 [0.1.5]: https://github.com/heimeshoff/WhisperHeim/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/heimeshoff/WhisperHeim/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/heimeshoff/WhisperHeim/compare/v0.1.2...v0.1.3
