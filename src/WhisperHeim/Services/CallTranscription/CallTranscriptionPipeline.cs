@@ -239,9 +239,17 @@ public sealed class CallTranscriptionPipeline : ICallTranscriptionPipeline
         // that drift ~0.1% (1ms/s). For a 30-min recording this is ~1.8s,
         // enough to reorder segments. Fix: scale loopback timestamps so both
         // streams share the mic's time base.
+        //
+        // loopbackTimeScale stays 1.0 when the two durations differ by more than
+        // real clock drift can explain (e.g. the loopback capture stopped early):
+        // scaling then would smear loopback segments across the whole recording.
+        double loopbackTimeScale = 1.0;
         if (micExists && systemExists && micDurationSeconds > 0.5 && systemDurationSeconds > 0.5)
+            loopbackTimeScale = ComputeLoopbackTimeScale(micDurationSeconds, systemDurationSeconds);
+
+        if (loopbackTimeScale != 1.0)
         {
-            double driftCorrection = micDurationSeconds / systemDurationSeconds;
+            double driftCorrection = loopbackTimeScale;
             double driftSeconds = Math.Abs(micDurationSeconds - systemDurationSeconds);
 
             Trace.TraceInformation(
@@ -318,8 +326,18 @@ public sealed class CallTranscriptionPipeline : ICallTranscriptionPipeline
                 ? session.MicWavFilePath
                 : session.SystemWavFilePath;
 
+            // Loopback segment times were scaled onto the mic's time base for
+            // ordering; the audio itself must be read at its position in the file.
+            var readStart = seg.StartTime;
+            var readEnd = seg.EndTime;
+            if (seg.Source == SpeakerSource.Loopback && loopbackTimeScale != 1.0)
+            {
+                readStart = TimeSpan.FromSeconds(seg.StartTime.TotalSeconds / loopbackTimeScale);
+                readEnd = TimeSpan.FromSeconds(seg.EndTime.TotalSeconds / loopbackTimeScale);
+            }
+
             float[] segmentSamples = await Task.Run(
-                () => LoadWavSegment(wavPath, seg.StartTime, seg.EndTime), cancellationToken);
+                () => LoadWavSegment(wavPath, readStart, readEnd), cancellationToken);
 
             Trace.TraceInformation(
                 "[CallTranscriptionPipeline] Segment {0}: {1} samples ({2:F2}s) from {3}",
@@ -896,6 +914,36 @@ public sealed class CallTranscriptionPipeline : ICallTranscriptionPipeline
     }
 
     /// <summary>
+    /// Largest relative difference between mic and loopback duration that is
+    /// still treated as hardware clock drift (real drift is around 0.1%).
+    /// </summary>
+    internal const double MaxPlausibleClockDrift = 0.02;
+
+    /// <summary>
+    /// Returns the factor that maps loopback timestamps onto the mic's time base,
+    /// or 1.0 (no scaling) when the durations differ by more than clock drift can
+    /// explain — then one stream is simply shorter (capture stopped early or
+    /// started late) and scaling would misplace every loopback segment.
+    /// </summary>
+    internal static double ComputeLoopbackTimeScale(double micDurationSeconds, double systemDurationSeconds)
+    {
+        if (micDurationSeconds <= 0 || systemDurationSeconds <= 0)
+            return 1.0;
+
+        double factor = micDurationSeconds / systemDurationSeconds;
+        if (Math.Abs(factor - 1.0) > MaxPlausibleClockDrift)
+        {
+            Trace.TraceWarning(
+                "[CallTranscriptionPipeline] Mic ({0:F1}s) and system ({1:F1}s) durations differ too much " +
+                "to be clock drift; leaving system timestamps unscaled.",
+                micDurationSeconds, systemDurationSeconds);
+            return 1.0;
+        }
+
+        return factor;
+    }
+
+    /// <summary>
     /// Loads a time range from a WAV file, resampling to 16kHz mono.
     /// Only reads the necessary portion from disk — does not load the full file.
     /// </summary>
@@ -906,8 +954,14 @@ public sealed class CallTranscriptionPipeline : ICallTranscriptionPipeline
 
         using var reader = new AudioFileReader(wavFilePath);
 
+        // A range starting past the end of the file has no audio. Without this
+        // guard the seek below was skipped and the read started at 0 instead,
+        // returning unrelated audio (up to the whole file).
+        if (startTime >= reader.TotalTime)
+            return [];
+
         // Seek to start position (AudioFileReader works in bytes for the underlying stream)
-        if (startTime > TimeSpan.Zero && startTime < reader.TotalTime)
+        if (startTime > TimeSpan.Zero)
         {
             reader.CurrentTime = startTime;
         }

@@ -211,11 +211,16 @@ public sealed class TranscriptStorageService : ITranscriptStorageService
                 // Clean up empty session folders (e.g. left behind after deletion on synced drives)
                 try
                 {
-                    Directory.Delete(sessionDir);
+                    DeleteDirectory(sessionDir, recursive: false);
                     Trace.TraceInformation(
                         "[TranscriptStorageService] Cleaned up empty session directory: {0}", sessionDir);
                 }
-                catch (IOException) { }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    Trace.TraceWarning(
+                        "[TranscriptStorageService] Could not clean up empty session directory {0}: {1}",
+                        sessionDir, ex.Message);
+                }
             }
         }
 
@@ -312,6 +317,33 @@ public sealed class TranscriptStorageService : ITranscriptStorageService
     }
 
     /// <summary>
+    /// Deletes a directory that may carry the read-only attribute. Cloud-synced
+    /// folders (Google Drive) mark directories read-only, and Windows refuses to
+    /// remove such a directory ("Access to the path is denied") even when empty —
+    /// which left an empty shell behind for every deleted session.
+    /// </summary>
+    private static void DeleteDirectory(string dir, bool recursive)
+    {
+        ClearReadOnly(new DirectoryInfo(dir));
+        if (recursive)
+        {
+            foreach (var entry in new DirectoryInfo(dir)
+                         .EnumerateFileSystemInfos("*", SearchOption.AllDirectories))
+            {
+                ClearReadOnly(entry);
+            }
+        }
+
+        Directory.Delete(dir, recursive);
+    }
+
+    private static void ClearReadOnly(FileSystemInfo entry)
+    {
+        if ((entry.Attributes & FileAttributes.ReadOnly) != 0)
+            entry.Attributes &= ~FileAttributes.ReadOnly;
+    }
+
+    /// <summary>
     /// Deletes an entire recording session directory (transcript + WAV files).
     /// </summary>
     public void DeleteSession(string transcriptFilePath)
@@ -328,12 +360,12 @@ public sealed class TranscriptStorageService : ITranscriptStorageService
                 Path.GetFullPath(_dataPathService.RecordingsPath),
                 StringComparison.OrdinalIgnoreCase))
         {
-            Directory.Delete(sessionDir, recursive: true);
+            DeleteDirectory(sessionDir, recursive: true);
             // On synced drives the folder may linger; remove the now-empty shell
             if (Directory.Exists(sessionDir) &&
                 !Directory.EnumerateFileSystemEntries(sessionDir).Any())
             {
-                Directory.Delete(sessionDir);
+                DeleteDirectory(sessionDir, recursive: false);
             }
             Trace.TraceInformation(
                 "[TranscriptStorageService] Deleted session directory: {0}", sessionDir);
