@@ -65,6 +65,9 @@ public partial class TranscriptsPage : UserControl
     private string _pendingDrawerTitle = "";
     private bool _isSeekBarDragging;
 
+    // One-way live mirror to the auto-exported Markdown (ADR-0014)
+    private readonly TranscriptExportMirrorService _exportMirror;
+
     // Analysis state
     private CancellationTokenSource? _analysisCts;
     private bool _isAnalysisVisible;
@@ -74,9 +77,11 @@ public partial class TranscriptsPage : UserControl
         TranscriptionQueueService queueService,
         ICallRecordingService recordingService,
         IFileTranscriptionService fileTranscriptionService,
-        OllamaService ollamaService)
+        OllamaService ollamaService,
+        TranscriptExportMirrorService? exportMirror = null)
     {
         _storageService = storageService;
+        _exportMirror = exportMirror ?? new TranscriptExportMirrorService(storageService);
         _queueService = queueService;
         _recordingService = recordingService;
         _fileTranscriptionService = fileTranscriptionService;
@@ -1513,6 +1518,7 @@ public partial class TranscriptsPage : UserControl
         try
         {
             await _storageService.UpdateAsync(_selectedTranscript);
+            await _exportMirror.MirrorRenameAsync(_selectedTranscript);
 
             if (_selectedListItem is not null)
             {
@@ -2133,6 +2139,7 @@ public partial class TranscriptsPage : UserControl
         try
         {
             await _storageService.UpdateAsync(_selectedTranscript);
+            await _exportMirror.MirrorContentAsync(_selectedTranscript);
         }
         catch (Exception ex)
         {
@@ -2267,6 +2274,7 @@ public partial class TranscriptsPage : UserControl
         try
         {
             await _storageService.UpdateAsync(_selectedTranscript);
+            await _exportMirror.MirrorContentAsync(_selectedTranscript);
 
             if (_currentSegmentViewModels is not null)
             {

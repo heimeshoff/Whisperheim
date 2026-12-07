@@ -101,7 +101,7 @@ public sealed class TranscriptAutoExportService
                 return;
             }
 
-            var claimedBySiblings = await LoadSiblingClaimsAsync(transcript, cancellationToken);
+            var claimedBySiblings = await LoadSiblingClaimsAsync(_transcriptStorage, transcript, cancellationToken);
             var exportPath = ResolveExportPath(transcript, folder, claimedBySiblings);
 
             var markdown = TranscriptMarkdownFormatter.Format(transcript);
@@ -171,7 +171,8 @@ public sealed class TranscriptAutoExportService
     /// tell a genuine sibling-title collision apart from this same session's
     /// own previously-exported file.
     /// </summary>
-    private async Task<HashSet<string>> LoadSiblingClaimsAsync(
+    internal static async Task<HashSet<string>> LoadSiblingClaimsAsync(
+        ITranscriptStorageService transcriptStorage,
         CallTranscript current, CancellationToken cancellationToken)
     {
         var claimed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -179,7 +180,7 @@ public sealed class TranscriptAutoExportService
         IReadOnlyList<string> files;
         try
         {
-            files = _transcriptStorage.ListTranscriptFiles();
+            files = transcriptStorage.ListTranscriptFiles();
         }
         catch (Exception ex)
         {
@@ -197,7 +198,7 @@ public sealed class TranscriptAutoExportService
             CallTranscript? other;
             try
             {
-                other = await _transcriptStorage.LoadAsync(file, cancellationToken);
+                other = await transcriptStorage.LoadAsync(file, cancellationToken);
             }
             catch
             {

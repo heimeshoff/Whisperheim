@@ -1,7 +1,7 @@
 ---
 id: main-wkg3x
 title: Mirror transcript renames and speaker-name edits into the auto-exported Markdown while it is still at its export path
-status: doing
+status: done
 type: feature
 context: main
 created: 2026-12-07
@@ -114,3 +114,7 @@ transcription-time export does.
 - Tests: extend `tests/WhisperHeim.Tests/TranscriptAutoExportServiceTests.cs`
   (or a sibling test file) using real temp directories, as the existing
   tests do.
+
+## Outcome
+
+Implemented ADR-0014's one-way live mirror. New `TranscriptExportMirrorService` (Services/Export) with `MirrorRenameAsync` (liveness = file exists at `ExportedMarkdownPath`; moves file in the same directory to the sanitized new name, disambiguating with ` (2)`... against sibling claims and on-disk files, never overwriting; no-op when target equals current path; move first, then persist new path) and `MirrorContentAsync` (rewrites via `TranscriptMarkdownFormatter.Format` when the file exists). Both never throw (Trace.TraceWarning). `TranscriptAutoExportService.LoadSiblingClaimsAsync` was made `internal static` (takes the storage service) for reuse. `TranscriptsPage` gets the mirror (optional ctor param, defaulting to one built from its storage service, so no App/MainWindow wiring change was needed) and calls it after `UpdateAsync` in `SaveTranscriptNameAsync`, `CommitSpeakerEditAsync` and `SaveSpeakerNames`. Nine new tests in `tests/WhisperHeim.Tests/TranscriptExportMirrorServiceTests.cs`; full suite 305/305 green, existing auto-export tests unchanged. The README Auto-export entry update is carried in README_DELTA.

@@ -19,6 +19,19 @@ Newest entries on top.
 
 ---
 
+## 2026-12-07 15:15 -- Task verified and completed: main-wkg3x - Mirror transcript renames and speaker-name edits into the auto-exported Markdown while it is still at its export path
+
+**Type:** Work / Task completion
+**Task:** main-wkg3x - Mirror transcript renames and speaker-name edits into the auto-exported Markdown while it is still at its export path
+**Summary:** Auto-exported Markdown becomes a one-way live mirror: transcript renames move the exported file and speaker-name edits rewrite it, while it still exists at ExportedMarkdownPath
+**Duration:** 6m
+**Verification:** PASS (iteration 1)
+**Files changed:** 4
+**Tests added:** 9
+**ADRs written:** none
+
+---
+
 ## 2026-12-07 15:08 -- Batch started: [main-wkg3x]
 
 **Type:** Work / Batch start
