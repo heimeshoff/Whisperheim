@@ -19,6 +19,15 @@ Newest entries on top.
 
 ---
 
+## 2026-12-07 15:02 -- Modeling / Captured: main-wkg3x - Mirror transcript renames and speaker-name edits into the auto-exported Markdown while it is still at its export path
+
+**Type:** Modeling / Capture
+**BC:** main
+**Filed to:** todo
+**Summary:** One-way live mirror WhisperHeim -> auto-exported Markdown: transcript renames move the exported file and speaker-name edits rewrite it, only while the file still exists at ExportedMarkdownPath (ends at ingest). Obsidian -> WhisperHeim declined. ADR-0014 written, amends ADR-0008.
+
+---
+
 ## 2026-11-02 11:16 -- Work session ended
 
 **Type:** Work / Session end

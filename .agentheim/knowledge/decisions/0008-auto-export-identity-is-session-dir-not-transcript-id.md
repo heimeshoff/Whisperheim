@@ -12,6 +12,11 @@ related_research: []
 
 # ADR 0008: Auto-export identity is the Recording-session directory, not CallTranscript.Id
 
+> **Amended by ADR-0014 (2026-12-07):** the "rename does not touch the export"
+> clause and the rejected "chase renames" alternative below are reversed —
+> auto-export is now a one-way live mirror while the file is still at
+> `ExportedMarkdownPath`. Everything else here stands.
+
 ## Context
 The auto-export feature (settings-configured default export folders for recorded
 conversations and imported voice messages; on transcription, write `<recording
