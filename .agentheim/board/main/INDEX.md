@@ -11,18 +11,18 @@ research touching this BC, and concept synthesis pages.
 
 <!-- task-counts:start -->
 - **Backlog:** 0
-- **Todo:** 1
-- **Doing:** 0
+- **Todo:** 0
+- **Doing:** 1
 - **Done:** 134
 <!-- task-counts:end -->
 
 ### Todo
 <!-- todo-list:start -->
-- **main-wkg3x** — Mirror transcript renames and speaker-name edits into the auto-exported Markdown while it is still at its export path (feature) — `todo/main-wkg3x-mirror-rename-and-speaker-edits-to-exported-markdown.md`
 <!-- todo-list:end -->
 
 ### Doing
 <!-- doing-list:start -->
+- **main-wkg3x** — Mirror transcript renames and speaker-name edits into the auto-exported Markdown while it is still at its export path (feature) — `doing/main-wkg3x-mirror-rename-and-speaker-edits-to-exported-markdown.md`
 <!-- no tasks in doing -->
 <!-- doing-list:end -->
 

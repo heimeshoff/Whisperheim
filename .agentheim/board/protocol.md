@@ -19,6 +19,14 @@ Newest entries on top.
 
 ---
 
+## 2026-12-07 15:08 -- Batch started: [main-wkg3x]
+
+**Type:** Work / Batch start
+**Tasks:** main-wkg3x - Mirror transcript renames and speaker-name edits into the auto-exported Markdown while it is still at its export path
+**Parallel:** no (1 worker - only ready task)
+
+---
+
 ## 2026-12-07 15:02 -- Modeling / Captured: main-wkg3x - Mirror transcript renames and speaker-name edits into the auto-exported Markdown while it is still at its export path
 
 **Type:** Modeling / Capture

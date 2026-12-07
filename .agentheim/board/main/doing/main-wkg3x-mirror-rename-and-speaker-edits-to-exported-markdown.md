@@ -1,7 +1,7 @@
 ---
 id: main-wkg3x
 title: Mirror transcript renames and speaker-name edits into the auto-exported Markdown while it is still at its export path
-status: todo
+status: doing
 type: feature
 context: main
 created: 2026-12-07
